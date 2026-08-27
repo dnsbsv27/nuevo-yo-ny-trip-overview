@@ -1,0 +1,964 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>New York Trip Overview</title>
+  <style>
+    :root {
+      --green: #004f43;
+      --deep: #003931;
+      --panel: rgba(0, 49, 43, .78);
+      --mint: #b9dfd8;
+      --ivory: #f6f2e8;
+      --white: #ffffff;
+      --line: rgba(246, 242, 232, .2);
+      --shadow: rgba(0, 0, 0, .45);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 10% 0%, rgba(255, 255, 255, .08), transparent 30%),
+        linear-gradient(135deg, #00352f, #006254 54%, #00352f);
+      color: var(--ivory);
+      font-family: Arial, Helvetica, sans-serif;
+    }
+
+    button, input, textarea { font: inherit; }
+
+    .app {
+      position: relative;
+      width: min(100vw, 880px);
+      min-height: 100vh;
+      margin: 0 auto;
+      overflow: hidden;
+      padding: clamp(24px, 5vw, 54px);
+      background: var(--green);
+      box-shadow: 0 30px 90px rgba(0, 0, 0, .34);
+    }
+
+    .app::before,
+    .app::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: .45;
+      background-image:
+        radial-gradient(ellipse at 8% 9%, transparent 0 28px, var(--line) 29px 30px, transparent 31px),
+        radial-gradient(ellipse at 94% 9%, transparent 0 34px, var(--line) 35px 36px, transparent 37px),
+        linear-gradient(135deg, transparent 0 6%, var(--line) 6.1% 6.4%, transparent 6.5%),
+        linear-gradient(45deg, transparent 0 86%, var(--line) 86.1% 86.4%, transparent 86.5%);
+      background-size: 160px 160px, 190px 190px, 180px 180px, 180px 180px;
+      background-position: -28px -20px, right -34px top -30px, left top, right bottom;
+      background-repeat: no-repeat;
+    }
+
+    .app::after {
+      inset: auto 0 0;
+      height: 190px;
+      transform: rotate(180deg);
+    }
+
+    .screen {
+      position: relative;
+      z-index: 1;
+      display: none;
+    }
+
+    .screen.active { display: block; }
+
+    header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 24px;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(46px, 9vw, 78px);
+      font-weight: 400;
+      line-height: .95;
+      letter-spacing: 0;
+    }
+
+    .brand {
+      min-width: 130px;
+      padding-top: 10px;
+      text-align: center;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(18px, 3.2vw, 28px);
+      border-bottom: 2px solid rgba(246, 242, 232, .72);
+    }
+
+    .brand-mark {
+      display: block;
+      width: 40px;
+      height: 24px;
+      margin: 0 auto 4px;
+      background:
+        radial-gradient(ellipse at 50% 100%, #cce5de 0 32%, transparent 34%),
+        radial-gradient(ellipse at 28% 82%, #a8d4ca 0 28%, transparent 30%),
+        radial-gradient(ellipse at 72% 82%, #a8d4ca 0 28%, transparent 30%);
+      opacity: .95;
+    }
+
+    .top-panels {
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(220px, .75fr);
+      gap: 12px;
+      margin: 0 0 18px;
+    }
+
+    .info-panel,
+    .tally-panel,
+    .detail-card {
+      border: 1px solid rgba(246, 242, 232, .18);
+      background: rgba(0, 49, 43, .66);
+      box-shadow: 0 16px 34px rgba(0, 0, 0, .18);
+      backdrop-filter: blur(10px);
+    }
+
+    .info-panel { padding: 16px; }
+
+    .panel-title {
+      margin: 0 0 12px;
+      color: var(--mint);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+
+    .ticket-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 9px;
+    }
+
+    label {
+      display: grid;
+      gap: 5px;
+      color: rgba(246, 242, 232, .78);
+      font-size: 11px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    input,
+    textarea {
+      width: 100%;
+      min-width: 0;
+      border: 1px solid rgba(246, 242, 232, .22);
+      border-radius: 0;
+      padding: 9px 10px;
+      color: var(--white);
+      background: rgba(0, 0, 0, .2);
+      outline: none;
+    }
+
+    textarea {
+      min-height: 58px;
+      resize: vertical;
+    }
+
+    input:focus,
+    textarea:focus { border-color: var(--mint); }
+
+    .countdown {
+      display: grid;
+      align-content: center;
+      min-height: 100%;
+      padding: 16px;
+      text-align: center;
+    }
+
+    .count-number {
+      display: block;
+      margin: 4px 0;
+      color: var(--white);
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(46px, 8vw, 68px);
+      line-height: .9;
+    }
+
+    .count-label {
+      color: var(--mint);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      width: 100%;
+      border: 1px solid rgba(255, 255, 255, .1);
+      background: rgba(0, 0, 0, .18);
+    }
+
+    .day-card {
+      position: relative;
+      min-height: clamp(255px, 35vw, 322px);
+      isolation: isolate;
+      overflow: hidden;
+      border: 0;
+      border-radius: 0;
+      padding: 0;
+      color: inherit;
+      cursor: pointer;
+      appearance: none;
+      text-align: center;
+      background: #1d3b38;
+    }
+
+    .day-card:focus-visible {
+      outline: 3px solid var(--mint);
+      outline-offset: -3px;
+      z-index: 3;
+    }
+
+    .day-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -2;
+      background-image: var(--photo);
+      background-size: cover;
+      background-position: center;
+      transform: scale(1.02);
+      transition: transform .42s ease, filter .42s ease;
+    }
+
+    .day-card::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background:
+        linear-gradient(to bottom, rgba(0, 0, 0, .05), rgba(0, 0, 0, .18) 30%, rgba(0, 0, 0, .78)),
+        linear-gradient(to right, rgba(0, 79, 67, .14), rgba(0, 0, 0, .12));
+      transition: background .35s ease;
+    }
+
+    .day-card:hover::before,
+    .day-card:focus-visible::before {
+      transform: scale(1.08);
+      filter: saturate(.92) brightness(.82);
+    }
+
+    .day-card:hover::after,
+    .day-card:focus-visible::after {
+      background: linear-gradient(to bottom, rgba(0, 59, 53, .32), rgba(0, 0, 0, .72));
+    }
+
+    .badge {
+      position: absolute;
+      top: 27px;
+      left: 50%;
+      translate: -50% 0;
+      min-width: 82px;
+      padding: 7px 17px;
+      border: 1px solid rgba(246, 242, 232, .8);
+      border-radius: 999px;
+      background: rgba(39, 104, 96, .9);
+      color: #fff;
+      font-size: 13px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      white-space: nowrap;
+      box-shadow: 0 8px 18px rgba(0, 0, 0, .24);
+    }
+
+    .summary,
+    .hover-copy {
+      position: absolute;
+      left: 14px;
+      right: 14px;
+      transition: transform .35s ease, opacity .35s ease;
+    }
+
+    .summary { bottom: 24px; }
+
+    h2 {
+      margin: 0 0 12px;
+      font-size: clamp(20px, 3.2vw, 27px);
+      font-weight: 500;
+      line-height: .96;
+      letter-spacing: 0;
+      text-wrap: balance;
+    }
+
+    .summary p {
+      margin: 0 auto;
+      max-width: 184px;
+      color: rgba(255, 255, 255, .92);
+      font-size: 13px;
+      line-height: 1.2;
+    }
+
+    .hover-copy {
+      bottom: 0;
+      padding: 18px 14px 20px;
+      opacity: 0;
+      transform: translateY(34px);
+      background: linear-gradient(to top, rgba(0, 55, 49, .97), rgba(0, 55, 49, .72), transparent);
+    }
+
+    .hover-copy p {
+      margin: 0;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.25;
+      text-shadow: 0 1px 8px var(--shadow);
+    }
+
+    .day-card:hover .summary,
+    .day-card:focus-visible .summary {
+      opacity: .16;
+      transform: translateY(-22px);
+    }
+
+    .day-card:hover .hover-copy,
+    .day-card:focus-visible .hover-copy {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .corner-tools {
+      position: sticky;
+      z-index: 2;
+      bottom: 14px;
+      width: min(100%, 390px);
+      margin: 18px 0 0 auto;
+    }
+
+    .tally-panel { padding: 12px; }
+
+    .tally-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .tally {
+      display: grid;
+      gap: 7px;
+      min-height: 86px;
+      border: 1px solid rgba(246, 242, 232, .14);
+      padding: 9px 7px;
+      background: rgba(0, 0, 0, .18);
+      color: var(--ivory);
+      cursor: pointer;
+    }
+
+    .tally b {
+      font-size: 11px;
+      line-height: 1.05;
+      text-transform: uppercase;
+    }
+
+    .tally span {
+      color: var(--mint);
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 28px;
+      line-height: 1;
+    }
+
+    .tally-reset,
+    .back-btn,
+    .maps-link {
+      border: 1px solid rgba(246, 242, 232, .42);
+      background: rgba(255, 255, 255, .08);
+      color: var(--ivory);
+      cursor: pointer;
+      text-decoration: none;
+    }
+
+    .tally-reset {
+      width: 100%;
+      margin-top: 8px;
+      padding: 8px 10px;
+      font-size: 12px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    .hint {
+      margin: 14px 0 0;
+      text-align: center;
+      color: rgba(246, 242, 232, .72);
+      font-size: 13px;
+    }
+
+    .detail-head {
+      display: grid;
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+
+    .back-btn {
+      width: max-content;
+      padding: 9px 14px;
+      font-size: 13px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    .detail-hero {
+      min-height: 250px;
+      display: grid;
+      align-content: end;
+      padding: 28px;
+      background:
+        linear-gradient(to bottom, rgba(0, 0, 0, .1), rgba(0, 0, 0, .75)),
+        var(--photo) center / cover;
+      border: 1px solid rgba(246, 242, 232, .18);
+    }
+
+    .detail-hero h2 {
+      max-width: 650px;
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(38px, 7vw, 68px);
+      font-weight: 400;
+      line-height: .96;
+    }
+
+    .detail-hero p {
+      max-width: 580px;
+      margin: 12px 0 0;
+      color: rgba(255, 255, 255, .9);
+      font-size: 16px;
+      line-height: 1.35;
+    }
+
+    .detail-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(250px, .95fr);
+      gap: 14px;
+    }
+
+    .detail-card { padding: 16px; }
+
+    .schedule {
+      display: grid;
+      gap: 9px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .schedule li {
+      display: grid;
+      grid-template-columns: 78px minmax(0, 1fr);
+      gap: 10px;
+      padding: 9px 0;
+      border-bottom: 1px solid rgba(246, 242, 232, .14);
+    }
+
+    .schedule time {
+      color: var(--mint);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .route-box {
+      position: relative;
+      min-height: 230px;
+      overflow: hidden;
+      margin-bottom: 12px;
+      border: 1px solid rgba(246, 242, 232, .16);
+      background:
+        linear-gradient(90deg, rgba(185, 223, 216, .12) 1px, transparent 1px),
+        linear-gradient(rgba(185, 223, 216, .1) 1px, transparent 1px),
+        rgba(0, 0, 0, .17);
+      background-size: 34px 34px;
+    }
+
+    .route-line {
+      position: absolute;
+      inset: 34px 38px;
+      border-left: 4px solid #ff8f3d;
+      border-bottom: 4px solid #ff8f3d;
+      border-radius: 0 0 0 28px;
+    }
+
+    .route-line::before,
+    .route-line::after {
+      content: "";
+      position: absolute;
+      left: -12px;
+      width: 20px;
+      height: 20px;
+      border: 3px solid var(--ivory);
+      border-radius: 50%;
+      background: var(--deep);
+    }
+
+    .route-line::before { top: -8px; }
+
+    .route-line::after {
+      bottom: -12px;
+      left: auto;
+      right: -11px;
+    }
+
+    .route-note {
+      position: absolute;
+      inset: auto 14px 14px;
+      color: rgba(246, 242, 232, .86);
+      font-size: 13px;
+      line-height: 1.35;
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 10px;
+    }
+
+    .train {
+      display: inline-grid;
+      place-items: center;
+      min-width: 28px;
+      height: 28px;
+      padding: 0 8px;
+      border-radius: 999px;
+      color: #fff;
+      font-weight: 800;
+      background: #2850ad;
+    }
+
+    .train.orange { background: #ff6319; }
+    .train.red { background: #ee352e; }
+    .train.green { background: #00933c; }
+    .train.yellow { background: #fccc0a; color: #111; }
+    .train.purple { background: #b933ad; }
+    .train.gray { background: #a7a9ac; color: #111; }
+
+    .maps-link {
+      display: inline-block;
+      margin-top: 12px;
+      padding: 9px 12px;
+      font-size: 12px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    .detail-card p,
+    .detail-card li {
+      color: rgba(246, 242, 232, .9);
+      font-size: 14px;
+      line-height: 1.42;
+    }
+
+    @media (max-width: 740px) {
+      .app {
+        padding: 28px 18px 38px;
+        box-shadow: none;
+      }
+
+      header,
+      .top-panels,
+      .detail-layout {
+        grid-template-columns: 1fr;
+      }
+
+      header { display: block; }
+
+      .brand {
+        width: max-content;
+        margin-top: 18px;
+      }
+
+      .grid { grid-template-columns: 1fr 1fr; }
+      .ticket-grid { grid-template-columns: 1fr; }
+      .tally-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (max-width: 470px) {
+      .grid { grid-template-columns: 1fr; }
+      .day-card { min-height: 300px; }
+      .detail-hero { padding: 20px; }
+      .schedule li { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <section class="screen active" id="overview-screen" aria-labelledby="page-title">
+      <header>
+        <div>
+          <h1 id="page-title">Trip Overview</h1>
+        </div>
+        <div class="brand" aria-label="New York trip">
+          <span class="brand-mark" aria-hidden="true"></span>
+          NYC Days
+        </div>
+      </header>
+
+      <section class="top-panels" aria-label="Flight and countdown">
+        <div class="info-panel">
+          <p class="panel-title">Plane Tickets</p>
+          <div class="ticket-grid">
+            <label>Arrival date
+              <input class="save-field" id="arrival-date" type="date" data-key="arrivalDate">
+            </label>
+            <label>Departure date
+              <input class="save-field" id="departure-date" type="date" data-key="departureDate">
+            </label>
+            <label>Arrival flight
+              <input class="save-field" type="text" data-key="arrivalFlight" placeholder="Airline, flight #, airport">
+            </label>
+            <label>Departure flight
+              <input class="save-field" type="text" data-key="departureFlight" placeholder="Airline, flight #, airport">
+            </label>
+            <label>Arrival time
+              <input class="save-field" type="text" data-key="arrivalTime" placeholder="Example: 2:45 PM">
+            </label>
+            <label>Departure time
+              <input class="save-field" type="text" data-key="departureTime" placeholder="Example: 7:10 PM">
+            </label>
+          </div>
+        </div>
+
+        <div class="info-panel countdown" aria-live="polite">
+          <span class="count-label" id="count-label">Days until flight</span>
+          <span class="count-number" id="count-number">--</span>
+          <span class="count-label" id="count-subtitle">Add arrival date</span>
+        </div>
+      </section>
+
+      <section class="grid" aria-label="New York trip day cards">
+        <button class="day-card" data-day="day1" style="--photo: url('https://images.unsplash.com/photo-1534430480872-3498386e7856?auto=format&fit=crop&w=900&q=85');" type="button">
+          <span class="badge">Day 1</span>
+          <div class="summary">
+            <h2>Lower<br>Manhattan</h2>
+            <p>Welcome to NY!</p>
+          </div>
+          <div class="hover-copy">
+            <p>Walk down memory lane and show YOUR NY!<br>Check out the plan & route!</p>
+          </div>
+        </button>
+
+        <button class="day-card" data-day="day2" style="--photo: url('https://images.unsplash.com/photo-1518391846015-55a9cc003b25?auto=format&fit=crop&w=900&q=85');" type="button">
+          <span class="badge">Day 2</span>
+          <div class="summary">
+            <h2>Brooklyn<br>REVISITED</h2>
+            <p>Capture new moments and share old ones!</p>
+          </div>
+          <div class="hover-copy">
+            <p>Capture new moments and share old ones!<br>Check out the plan & route!</p>
+          </div>
+        </button>
+
+        <button class="day-card" data-day="day3" style="--photo: url('https://images.unsplash.com/photo-1534270804882-6b5048b1c1fc?auto=format&fit=crop&w=900&q=85');" type="button">
+          <span class="badge">Day 3</span>
+          <div class="summary">
+            <h2>BESO TODO DIA<br>BAILA POQO!</h2>
+            <p>Picnic @ Central Park & Cincert</p>
+          </div>
+          <div class="hover-copy">
+            <p>Picnic @ Central Park & Cincert<br><br>Time is CRUTIAL! Be on time!</p>
+          </div>
+        </button>
+
+        <button class="day-card" data-day="day4" style="--photo: url('https://images.unsplash.com/photo-1500916434205-0c77489c6cf7?auto=format&fit=crop&w=900&q=85');" type="button">
+          <span class="badge">Day 4</span>
+          <div class="summary">
+            <h2>Brighton<br>Beach Day!</h2>
+            <p>Free day to sight see and explore!</p>
+          </div>
+          <div class="hover-copy">
+            <p>Free day to sight see and explore!<br><br>Have fun! Dont get HANGRY!</p>
+          </div>
+        </button>
+
+        <button class="day-card" data-day="day5" style="--photo: url('https://images.unsplash.com/photo-1496442226666-8d4d0e62e6e9?auto=format&fit=crop&w=900&q=85');" type="button">
+          <span class="badge">Day 5</span>
+          <div class="summary">
+            <h2>Harlem Bronx<br>Queens & LA</h2>
+            <p>Harlem bronx queens and back to LA!</p>
+          </div>
+          <div class="hover-copy">
+            <p>Dont miss your flight!<br>Check route and plane info!</p>
+          </div>
+        </button>
+      </section>
+
+      <div class="corner-tools">
+        <div class="tally-panel" aria-label="Trip tally counters">
+          <p class="panel-title">Street Tally</p>
+          <div class="tally-grid">
+            <button class="tally" data-tally="hotdogs" type="button"><b>Hot Dogs</b><span>0</span></button>
+            <button class="tally" data-tally="pizza" type="button"><b>Pizza Slices</b><span>0</span></button>
+            <button class="tally" data-tally="nys" type="button"><b>NYS</b><span>0</span></button>
+            <button class="tally" data-tally="rats" type="button"><b>Rat Count</b><span>0</span></button>
+          </div>
+          <button class="tally-reset" type="button">Reset tally</button>
+        </div>
+      </div>
+
+      <p class="hint">Hover to preview. Click a square to open the full day plan.</p>
+    </section>
+
+    <section class="screen" id="detail-screen" aria-live="polite">
+      <div class="detail-head">
+        <button class="back-btn" type="button">Back to Overview</button>
+        <div class="detail-hero" id="detail-hero">
+          <h2 id="detail-title"></h2>
+          <p id="detail-intro"></p>
+        </div>
+      </div>
+
+      <div class="detail-layout">
+        <section class="detail-card">
+          <p class="panel-title">Schedule</p>
+          <ul class="schedule" id="detail-schedule"></ul>
+        </section>
+
+        <section class="detail-card">
+          <p class="panel-title">Map Route & Subway</p>
+          <div class="route-box" aria-label="Stylized route map">
+            <div class="route-line"></div>
+            <p class="route-note" id="route-note"></p>
+          </div>
+          <div id="train-row" class="pill-row" aria-label="Subway trains"></div>
+          <a class="maps-link" id="maps-link" href="#" target="_blank" rel="noreferrer">Open Route in Maps</a>
+        </section>
+      </div>
+
+      <section class="detail-card" style="margin-top:14px;">
+        <p class="panel-title">Notes</p>
+        <textarea class="save-field" id="day-notes" data-key="" placeholder="Add confirmation numbers, addresses, food spots, outfits, or reminders here."></textarea>
+      </section>
+    </section>
+  </main>
+
+  <script>
+    const dayData = {
+      day1: {
+        title: 'Day 1 - Lower Manhattan',
+        intro: 'Welcome to NY! Walk down memory lane and show YOUR NY.',
+        photo: "url('https://images.unsplash.com/photo-1534430480872-3498386e7856?auto=format&fit=crop&w=1200&q=85')",
+        route: 'Suggested route: hotel or airport arrival point to Lower Manhattan, then Brooklyn Bridge walk and photo stops.',
+        maps: 'https://www.google.com/maps/search/?api=1&query=Lower+Manhattan+Brooklyn+Bridge+walking+route',
+        trains: [['4', 'green'], ['5', 'green'], ['2', 'red'], ['3', 'red'], ['A', 'blue'], ['C', 'blue']],
+        schedule: [
+          ['TBD', 'Arrival and bag drop'],
+          ['TBD', 'Lower Manhattan memory lane walk'],
+          ['TBD', 'Brooklyn Bridge route and photo stops'],
+          ['TBD', 'Dinner or snack stop']
+        ]
+      },
+      day2: {
+        title: 'Day 2 - Brooklyn REVISITED',
+        intro: 'Capture new moments and share old ones.',
+        photo: "url('https://images.unsplash.com/photo-1518391846015-55a9cc003b25?auto=format&fit=crop&w=1200&q=85')",
+        route: 'Suggested route: start in Brooklyn, revisit favorite blocks, then build in food and photo stops.',
+        maps: 'https://www.google.com/maps/search/?api=1&query=Brooklyn+NY+walking+food+photo+route',
+        trains: [['A', 'blue'], ['C', 'blue'], ['F', 'orange'], ['G', 'green'], ['R', 'yellow']],
+        schedule: [
+          ['10:00 AM', 'Head into Brooklyn'],
+          ['11:00 AM', 'Revisit old neighborhood stops'],
+          ['1:00 PM', 'Lunch and photo break'],
+          ['3:00 PM', 'Capture new moments']
+        ]
+      },
+      day3: {
+        title: 'Day 3 - BESO TODO DIA BAILA POQO!',
+        intro: 'Picnic @ Central Park & Cincert. Time is CRUTIAL! Be on time!',
+        photo: "url('https://images.unsplash.com/photo-1534270804882-6b5048b1c1fc?auto=format&fit=crop&w=1200&q=85')",
+        route: 'Suggested route: Central Park picnic area to concert location. Add the exact venue once tickets are final.',
+        maps: 'https://www.google.com/maps/search/?api=1&query=Central+Park+concert+route+New+York',
+        trains: [['A', 'blue'], ['C', 'blue'], ['B', 'orange'], ['D', 'orange'], ['1', 'red']],
+        schedule: [
+          ['10:30 AM', 'Pack picnic and leave on time'],
+          ['12:00 PM', 'Picnic @ Central Park'],
+          ['TBD', 'Travel to concert'],
+          ['TBD', 'Concert time - be early']
+        ]
+      },
+      day4: {
+        title: 'Day 4 - Brighton Beach Day!',
+        intro: 'Free day to sight see and explore. Have fun! Dont get HANGRY!',
+        photo: "url('https://images.unsplash.com/photo-1500916434205-0c77489c6cf7?auto=format&fit=crop&w=1200&q=85')",
+        route: 'Suggested route: train to Brighton Beach, beach walk, boardwalk food, then flexible exploring.',
+        maps: 'https://www.google.com/maps/search/?api=1&query=Brighton+Beach+Brooklyn+boardwalk+route',
+        trains: [['B', 'orange'], ['Q', 'yellow']],
+        schedule: [
+          ['10:00 AM', 'Leave for Brighton Beach'],
+          ['11:30 AM', 'Beach and boardwalk time'],
+          ['1:00 PM', 'Food stop before anyone gets HANGRY'],
+          ['3:00 PM', 'Free sightseeing and exploring']
+        ]
+      },
+      day5: {
+        title: 'Day 5 - Harlem, Bronx, Queens and back to LA!',
+        intro: 'Dont miss your flight. Check route and plane info.',
+        photo: "url('https://images.unsplash.com/photo-1496442226666-8d4d0e62e6e9?auto=format&fit=crop&w=1200&q=85')",
+        route: 'Suggested route: Harlem to Bronx or Queens stops, then airport route. Confirm airport and flight time before leaving.',
+        maps: 'https://www.google.com/maps/search/?api=1&query=Harlem+Bronx+Queens+to+JFK+airport+route',
+        trains: [['2', 'red'], ['3', 'red'], ['4', 'green'], ['5', 'green'], ['6', 'green'], ['A', 'blue'], ['E', 'blue']],
+        schedule: [
+          ['9:00 AM', 'Harlem stop'],
+          ['11:30 AM', 'Bronx or Queens stop'],
+          ['TBD', 'Pick up bags and check flight status'],
+          ['TBD', 'Leave for airport with extra time']
+        ]
+      }
+    };
+
+    const overview = document.querySelector('#overview-screen');
+    const detail = document.querySelector('#detail-screen');
+    const detailHero = document.querySelector('#detail-hero');
+    const detailTitle = document.querySelector('#detail-title');
+    const detailIntro = document.querySelector('#detail-intro');
+    const detailSchedule = document.querySelector('#detail-schedule');
+    const routeNote = document.querySelector('#route-note');
+    const trainRow = document.querySelector('#train-row');
+    const mapsLink = document.querySelector('#maps-link');
+    const dayNotes = document.querySelector('#day-notes');
+
+    function saveFields() {
+      document.querySelectorAll('.save-field').forEach((field) => {
+        const key = field.dataset.key;
+        if (!key) return;
+        const saved = localStorage.getItem(key);
+        if (saved) field.value = saved;
+        field.addEventListener('input', () => {
+          localStorage.setItem(key, field.value);
+          updateCountdown();
+        });
+      });
+    }
+
+    function daysBetween(start, end) {
+      const oneDay = 24 * 60 * 60 * 1000;
+      const a = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+      const b = new Date(end.getFullYear(), end.getMonth(), end.getDate());
+      return Math.ceil((b - a) / oneDay);
+    }
+
+    function updateCountdown() {
+      const arrivalValue = document.querySelector('#arrival-date').value;
+      const departureValue = document.querySelector('#departure-date').value;
+      const label = document.querySelector('#count-label');
+      const number = document.querySelector('#count-number');
+      const subtitle = document.querySelector('#count-subtitle');
+      const today = new Date();
+
+      if (!arrivalValue) {
+        label.textContent = 'Days until flight';
+        number.textContent = '--';
+        subtitle.textContent = 'Add arrival date';
+        return;
+      }
+
+      const arrival = new Date(arrivalValue + 'T00:00:00');
+      const departure = departureValue ? new Date(departureValue + 'T00:00:00') : null;
+      const untilArrival = daysBetween(today, arrival);
+
+      if (untilArrival > 0) {
+        label.textContent = 'Days until flight';
+        number.textContent = untilArrival;
+        subtitle.textContent = 'NY is getting close';
+        return;
+      }
+
+      if (departure) {
+        const left = Math.max(0, daysBetween(today, departure));
+        label.textContent = 'Days left in NY';
+        number.textContent = left;
+        subtitle.textContent = left === 0 ? 'Flight day' : 'Make them count';
+      } else {
+        label.textContent = 'Trip started';
+        number.textContent = 'NY';
+        subtitle.textContent = 'Add departure date';
+      }
+    }
+
+    function openDay(dayId) {
+      const day = dayData[dayId];
+      if (!day) return;
+
+      detailTitle.textContent = day.title;
+      detailIntro.textContent = day.intro;
+      detailHero.style.setProperty('--photo', day.photo);
+      routeNote.textContent = day.route;
+      mapsLink.href = day.maps;
+      dayNotes.dataset.key = `${dayId}Notes`;
+      dayNotes.value = localStorage.getItem(dayNotes.dataset.key) || '';
+
+      detailSchedule.innerHTML = day.schedule.map(([time, text]) => (
+        `<li><time>${time}</time><span>${text}</span></li>`
+      )).join('');
+
+      trainRow.innerHTML = day.trains.map(([name, color]) => (
+        `<span class="train ${color}">${name}</span>`
+      )).join('');
+
+      overview.classList.remove('active');
+      detail.classList.add('active');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function setupTallies() {
+      const buttons = document.querySelectorAll('.tally');
+      buttons.forEach((button) => {
+        const key = `tally-${button.dataset.tally}`;
+        const value = Number(localStorage.getItem(key) || 0);
+        button.querySelector('span').textContent = value;
+        button.addEventListener('click', () => {
+          const next = Number(localStorage.getItem(key) || 0) + 1;
+          localStorage.setItem(key, next);
+          button.querySelector('span').textContent = next;
+        });
+      });
+
+      document.querySelector('.tally-reset').addEventListener('click', () => {
+        buttons.forEach((button) => {
+          const key = `tally-${button.dataset.tally}`;
+          localStorage.setItem(key, 0);
+          button.querySelector('span').textContent = 0;
+        });
+      });
+    }
+
+    document.querySelectorAll('.day-card').forEach((card) => {
+      card.addEventListener('click', () => openDay(card.dataset.day));
+    });
+
+    document.querySelector('.back-btn').addEventListener('click', () => {
+      detail.classList.remove('active');
+      overview.classList.add('active');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    dayNotes.addEventListener('input', () => {
+      if (dayNotes.dataset.key) localStorage.setItem(dayNotes.dataset.key, dayNotes.value);
+    });
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && detail.classList.contains('active')) {
+        document.querySelector('.back-btn').click();
+      }
+    });
+
+    saveFields();
+    setupTallies();
+    updateCountdown();
+  </script>
+</body>
+</html>
